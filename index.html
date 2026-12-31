@@ -1290,7 +1290,7 @@ function dialog(n,t,tl){$("dh").textContent=n;$("db").innerHTML=`<div id="dt">${
 {let el=null,y0=0,s0=0,ruc=false;const plocha=n=>{for(;n&&n!==document;n=n.parentNode){if(n.scrollHeight>n.clientHeight+2&&/auto|scroll/.test(getComputedStyle(n).overflowY))return n;if(n===dl)break}return null};
  dl.addEventListener("touchstart",e=>{el=plocha(e.target);ruc=false;if(el){y0=e.touches[0].clientY;s0=el.scrollTop}},{passive:true});
  dl.addEventListener("touchmove",e=>{if(!el)return;const dy=y0-e.touches[0].clientY;if(!ruc&&Math.abs(dy)>24&&Math.abs(el.scrollTop-s0)<1){const max=el.scrollHeight-el.clientHeight;if(dy>0?s0<max-1:s0>1)ruc=true}if(ruc)el.scrollTop=s0+dy},{passive:true})}
-function pravidla(zpet){dialog("Jak se hraje",`<p>Jste včelstvo v českém úlu. <b>Cíl hry: přežít s rojem do konce roku.</b> Vyletět aspoň s jedním rojem a na Silvestra mít včelstvo ve formě. Je to znamení silného a zdravého včelstva.</p><p>Koncem května má průměrné včelstvo kolem 50 000 dělnic, nejlepší kolem 60 000.</p><p>Posuvníky rozdělují práci (nejdřív klepněte, pak posuňte). Na mapě určujete, kam poletí pátračky a sběratelky. Každý let stojí med.</p><p>Včelař přichází zvenčí a ovlivnit ho nemůžete, škody po něm opravujete.</p><p>Do poloviny května a od září nás musí být aspoň 5 000. V létě se uživí i malé včelstvo.</p><p>Rok trvá při rychlosti 1× dvě hodiny. Hra se ukládá sama.</p>`,zpet)}
+function pravidla(zpet){dialog("Jak se hraje",`<p>Jste včelstvo v českém úlu. <b>Cíl hry: přežít s rojem do konce roku.</b> Vyletět aspoň s jedním rojem a na Silvestra mít včelstvo ve formě. Je to znamení silného a zdravého včelstva.</p><p>Koncem května má průměrné včelstvo kolem 50 000 dělnic, nejlepší kolem 60 000.</p><p>Posuvníky rozdělují práci (nejdřív klepněte, pak posuňte). Na mapě určujete, kam poletí pátračky a sběratelky. Každý let stojí med.</p><p>Včelař přichází zvenčí a ovlivnit ho nemůžete, škody po něm opravujete.</p><p>Do poloviny května a od září nás musí být aspoň 5 000. V létě se uživí i malé včelstvo.</p><p>Rok trvá při rychlosti 1× dvě hodiny. Hra se ukládá sama.</p><p>Tato stránka anonymně počítá návštěvy, spuštění a dokončené roky službou GoatCounter, bez cookies.</p>`,zpet)}
 function uvod(ma){if(ma){const D=datum(g.day);dialog("Včelstvo",`<p>Je ${D.d}. ${MES[D.m-1]}. Máme ${f0(delnic(g))} dělnic a ${kg(jidlo(g))} medu.</p>`,[["Pokračovat v rozehraném roce",()=>rychlost(1)],["Jak se hraje",()=>pravidla([["Zpět",()=>uvod(true)]])],["Začít nový rok",()=>dialog("Začít znovu?","<p>Rozehraný rok se smaže.</p>",[["Nechat rozehraný rok",()=>uvod(true)],["Smazat a začít 1. ledna",()=>nova()]])]])}
  else pravidla([["Začít rok",()=>rychlost(1)]])}
 function nova(){g=novaHra((Math.random()*2**31)|0);lastLog=null;mesic=-1;acc=0;doPos();vse();grafy();uloz();rychlost(1)}
@@ -1377,7 +1377,9 @@ let drz=false;document.addEventListener("pointerdown",e=>{drz=e.target===akt&&!!
 document.addEventListener("input",e=>{if(e.target===akt&&!drz)prodluz()});addEventListener("scroll",()=>{if(!drz)zamkni()},{passive:true});
 
 /* ---- běh ---- */
-let posl=1;function rychlost(s){if(g.konec)s=0;if(s)posl=s;rych=s;const P=document.querySelector('#bar [data-s="0"]');P.textContent=s?"Pauza":"Spustit";P.classList.toggle("spust",!s);document.querySelectorAll("#bar button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.s==s))}
+const zmereno={};function zmer(p,n,i=0){if(!i){if(zmereno[p])return;zmereno[p]=1}
+ try{const q=window.goatcounter;if(q&&q.count)q.count({path:"vcelstvo-"+p,title:n,event:true});else if(i<20)setTimeout(()=>zmer(p,n,i+1),1000)}catch{}}
+let posl=1;function rychlost(s){if(g.konec)s=0;if(s){posl=s;zmer("spusteni","Včelstvo: spuštění hry")}rych=s;const P=document.querySelector('#bar [data-s="0"]');P.textContent=s?"Pauza":"Spustit";P.classList.toggle("spust",!s);document.querySelectorAll("#bar button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.s==s))}
 $("bar").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(g.konec)return konec();rychlost(+b.dataset.s||(rych?0:posl))};
 addEventListener("keydown",e=>{if(e.code=="Space"&&!/INPUT|BUTTON/.test(e.target.tagName)&&!dl.open){e.preventDefault();rychlost(rych?0:posl)}});
 const MSH=7200000/365/24;let pt=0,mesic=-1,gd=-1;
@@ -1386,7 +1388,7 @@ function snimekHry(t){const dt=Math.min(100,t-pt);pt=t;
  if(g){if(!g.ptat.zdroj)g.nalez=[];if(rych&&!dl.open){if(g.stopy.length)stopDialog();else if(g.nalez.length)nalezDialog()}
   if(rych&&!dl.open){acc+=dt*rych/MSH;let zm=false;while(acc>=1&&!g.volba&&!g.konec&&!g.stopy.length&&!(g.ptat.zdroj&&g.nalez.length)){acc--;krok(g);zm=true}
    if(zm){vse();if(g.day!=gd){gd=g.day;grafy();uloz()}const m=datum(g.day).m;if(m!=mesic){mesic=m;banner(RADA[m-1]);bT=t+14000}
-    if(g.konec){acc=0;uloz();konec()}else if(g.volba){acc=0;uloz();rojDialog()}}else hodiny()}
+    if(g.konec){acc=0;uloz();if(g.konec.vyhra&&!g.tama){zmer('rok','Včelstvo: dokončený rok');if(g.kol.length)zmer('cil','Včelstvo: splněný cíl s rojem')}konec()}else if(g.volba){acc=0;uloz();rojDialog()}}else hodiny()}
   if(t>bT)h("ban","");snimek(t,dt)}}
 function start(d){let s=d&&d.g;if(!s)try{s=JSON.parse(localStorage.getItem(KL))}catch(e){}
  s=migruj(s);let zpet=false;if(s&&s.konec&&!s.konec.vyhra&&/pod 5 000|méně než 5 000/.test(s.konec.t)&&s.day>=den(15,5)&&s.day<den(1,9)&&delnic(s)>=MIN_LETO&&(!s.strom||s.day-s.strom.od<=LHUTA)){s.konec=null;zpet=true;zapis(s,"Pravidla se změnila: v létě i malé včelstvo žije dál. Pokračujeme.","dobre")}if(s&&s.konec&&s.day==364&&delnic(s)>=1000)s.konec.dal=true;const ma=s&&s.v===16&&(!s.konec||s.konec.dal);g=ma?s:novaHra((Math.random()*2**31)|0);doPos();vse();radyUI(true);zalozka(location.hash.slice(1));rychlost(0);
@@ -1395,4 +1397,5 @@ const hot=window.claude?.hot;hot?.snapshot?.(()=>({g,r:rych}));hot?.ready?hot.re
 }
 
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script></body></html>
+</script>
+<script data-goatcounter="https://sladous.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></body></html>
